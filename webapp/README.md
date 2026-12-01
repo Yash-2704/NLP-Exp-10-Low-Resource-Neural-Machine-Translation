@@ -22,7 +22,7 @@ JavaScript with **no build step, no install and no internet connection needed**.
 
 The local app is the same website plus a small FastAPI server that loads the fine-tuned model
 ([`AI-Coder-27/nlp-exp10-m3-nllb600m-11indic`](https://huggingface.co/AI-Coder-27/nlp-exp10-m3-nllb600m-11indic))
-and translates in the browser. It is distributed as a zip (`nmt-local-app.zip`): unzip it, then
+and translates in the browser. Its source is in [`webapp-local/`](../webapp-local/) (also shared as a zip). Copy or unzip that folder anywhere, then
 
 ```
 Windows:        double-click run.bat

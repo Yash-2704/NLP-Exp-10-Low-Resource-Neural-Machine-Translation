@@ -12,8 +12,8 @@ Planning document with every design decision and the alternatives considered: [S
 ## Website
 
 A light, single-page website that presents the project, the pipeline and the results is in [`webapp/`](webapp/)
-(open `webapp/index.html`, no install needed; see [webapp/README.md](webapp/README.md)). A separate local version adds a
-live translator that runs the fine-tuned model on your own computer.
+(open `webapp/index.html`, no install needed; see [webapp/README.md](webapp/README.md)). The local version in [`webapp-local/`](webapp-local/) adds a
+live translator that runs the fine-tuned model on your own computer (`run.bat` / `bash run.sh`).
 
 ## Research questions
 

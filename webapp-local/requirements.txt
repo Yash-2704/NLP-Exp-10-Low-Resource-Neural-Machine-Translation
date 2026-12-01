@@ -1,0 +1,6 @@
+fastapi>=0.110
+uvicorn>=0.29
+torch>=2.4
+transformers>=4.46,<5
+sentencepiece
+protobuf

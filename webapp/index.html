@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Low-Resource Neural Machine Translation · Indic Languages</title>
+  <meta name="description" content="English to and from 11 low-resource Indian languages: what we built, how we evaluated it, and a live translator.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f8f8b'/%3E%3Cpath d='M16 0h16v32H16z' fill='%239ccbc7' opacity='.9'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>Indic NMT</a>
+    <nav>
+      <a href="#goal">Goal</a>
+      <a href="#approach">What we did</a>
+      <a href="#results">Results</a>
+      <a href="#findings">Findings</a>
+      <a href="#translator" class="nav-cta">Translator</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ───────── Hero ───────── -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">NLP Mini Project · Experiment 10</p>
+        <h1>Translating to and from 11 low-resource Indian languages</h1>
+        <p class="lead">
+          Most translation systems ignore languages that have only a few thousand sentence pairs.
+          We trained and compared four models on the WMT26 Indic MT data to find out what actually
+          helps when data is scarce: pretraining, sharing one model across languages, or simply more data.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="#results">See the results</a>
+          <a class="btn btn-ghost" href="#translator">Try the translator</a>
+        </div>
+      </div>
+      <div class="stat-grid" id="heroStats" aria-label="Key numbers"></div>
+    </div>
+  </section>
+
+  <!-- ───────── Goal ───────── -->
+  <section id="goal" class="section">
+    <div class="wrap">
+      <h2>What we are trying to do</h2>
+      <div class="two-col">
+        <div class="prose">
+          <p>
+            Machine translation works well for languages with millions of examples. Many languages of
+            North-East India have far fewer: our smallest, Karbi, has under 1,000 usable sentence pairs,
+            while the largest, Assamese, has about 50,000. Some of them also use scripts that standard
+            translation models have barely seen.
+          </p>
+          <p>
+            The goal of this project is to build translation systems between English and these
+            11 languages in both directions, measure them carefully, and understand
+            <em>why</em> some languages do better than others. The website you are reading summarises the
+            whole pipeline, and its last section is a working translator built on the best model.
+          </p>
+        </div>
+        <div class="rq-list" id="rqList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── Approach ───────── -->
+  <section id="approach" class="section alt">
+    <div class="wrap">
+      <h2>What we did</h2>
+      <p class="section-sub">Four stages, from raw files to a measured result.</p>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="step-n">1</span>
+          <h3>Collect</h3>
+          <p>The WMT26 Indic MT shared-task training data, Category I and II: 11 languages in 4 different scripts, each file with its own layout.</p>
+        </li>
+        <li class="step">
+          <span class="step-n">2</span>
+          <h3>Clean and split</h3>
+          <p>Unicode normalisation, removal of empty, duplicate, over-long and wrong-script pairs, and a leakage-safe train/dev/test split.</p>
+        </li>
+        <li class="step">
+          <span class="step-n">3</span>
+          <h3>Train</h3>
+          <p>A Transformer from scratch, zero-shot NLLB-200, NLLB-200 fine-tuned on all languages, and NLLB-200 fine-tuned per language.</p>
+        </li>
+        <li class="step">
+          <span class="step-n">4</span>
+          <h3>Evaluate</h3>
+          <p>chrF++, spBLEU, TER and COMET on all 22 directions, with paired bootstrap tests to tell real gains from noise.</p>
+        </li>
+      </ol>
+
+      <h3 class="block-title">The data</h3>
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="data-table" id="dataTable">
+            <thead>
+              <tr>
+                <th>Language</th><th>Script</th><th>Cat.</th><th>Main domain</th>
+                <th class="num">Clean pairs</th><th class="num">Train</th><th class="num">Dev</th><th class="num">Test</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="callout-row">
+        <div class="callout">
+          <h4>Leakage-safe split</h4>
+          <p>The same English sentence appears in several languages' files (Assamese and Khasi share 7,400 Bible verses). We split by English sentence across all languages at once, so a sentence is never in training for one language and in the test set for another.</p>
+        </div>
+        <div class="callout">
+          <h4>The Meitei script problem</h4>
+          <p>The NLLB tokenizer does not contain Meitei Mayek: <strong id="meiteiUnk">48.7%</strong> of its pieces were unknown. We convert Meitei to Bengali script for the model and back afterwards. 96.6% of sentences convert back exactly, which caps Meitei scores.</p>
+        </div>
+        <div class="callout">
+          <h4>Balancing 66× more data</h4>
+          <p>Temperature sampling (T = 5) re-draws the training mix every epoch so large languages do not drown out the small ones. Karbi is upsampled about 15×.</p>
+        </div>
+      </div>
+
+      <h3 class="block-title">The four models</h3>
+      <div class="model-grid" id="modelGrid"></div>
+    </div>
+  </section>
+
+  <!-- ───────── Results ───────── -->
+  <section id="results" class="section">
+    <div class="wrap">
+      <h2>Results</h2>
+      <p class="section-sub">
+        Scores on our held-out test set. Compare models within a row; languages differ in domain and script, so
+        comparing across rows is not fair.
+      </p>
+
+      <div class="controls">
+        <div class="seg" id="metricSeg" role="group" aria-label="Metric">
+          <button data-v="chrf" class="on">chrF++</button>
+          <button data-v="spbleu">spBLEU</button>
+          <button data-v="ter">TER</button>
+          <button data-v="comet">COMET</button>
+        </div>
+        <div class="seg" id="dirSeg" role="group" aria-label="Direction">
+          <button data-v="en-xx" class="on">English → X</button>
+          <button data-v="xx-en">X → English</button>
+        </div>
+      </div>
+      <p class="metric-note" id="metricNote"></p>
+      <p class="metric-note">The highlighted value is the best in the row. When two values are close, check the 95% confidence interval under each chrF++ score: overlapping intervals can mean no real difference.</p>
+
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="data-table" id="resultTable">
+            <thead>
+              <tr>
+                <th>Language</th>
+                <th class="num"><span class="dot s-m1"></span>M1 scratch</th>
+                <th class="num"><span class="dot s-m2"></span>M2 zero-shot</th>
+                <th class="num"><span class="dot s-m3"></span>M3 fine-tuned</th>
+                <th class="num"><span class="dot s-m4"></span>M4 per-language</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="card chart-card">
+          <div class="chart-head">
+            <h3 id="barsTitle">chrF++ by language</h3>
+            <div class="chips" id="seriesChips"></div>
+          </div>
+          <div id="chartBars"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-head">
+            <h3>One model for all vs one per language</h3>
+          </div>
+          <p class="chart-sub">Difference in chrF++ (M3 minus M4) with 95% confidence interval. Right of zero means the multilingual model is better.</p>
+          <div id="chartForest"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-head">
+            <h3>Quality vs training data (M3)</h3>
+          </div>
+          <p class="chart-sub">More data does not guarantee a higher score. Bodo has 11k pairs and the best result; Nyishi has 48k and one of the lowest.</p>
+          <div id="chartScatter"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── Findings ───────── -->
+  <section id="findings" class="section alt">
+    <div class="wrap">
+      <h2>What we found</h2>
+      <div class="finding-grid" id="findingGrid"></div>
+      <div class="note-box">
+        <h4>Limitations</h4>
+        <ul>
+          <li>M3 stopped after 2 of 3 planned epochs and M1 after 17 epochs because both GPU servers rebooted. M3 was still improving on the smaller languages.</li>
+          <li>Our test set is held out from the training data, not the official WMT26 test set (its references were never published), so scores are not directly comparable with shared-task results.</li>
+          <li>Karbi (96 sentences) and Nagamese (198) have small test sets, so their confidence intervals are wide.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── Translator ───────── -->
+  <section id="translator" class="section">
+    <div class="wrap">
+      <h2>Try the translator</h2>
+      <p class="section-sub">
+        This uses the main model (M3, NLLB-200 fine-tuned on all 11 languages). Pick a language and direction.
+      </p>
+
+      <div class="status-row">
+        <span class="pill" id="statusPill">Checking…</span>
+        <span class="status-text" id="statusText"></span>
+      </div>
+
+      <div class="translator card" id="translatorCard">
+        <div class="tr-bar">
+          <div class="field">
+            <label for="fromBox">From</label>
+            <div class="fixed-box" id="fromBox">English</div>
+          </div>
+          <button class="swap" id="swapBtn" title="Swap direction" aria-label="Swap direction">⇄</button>
+          <div class="field">
+            <label for="langSel">Language</label>
+            <select id="langSel"></select>
+          </div>
+        </div>
+
+        <div class="tr-panes">
+          <div class="pane">
+            <div class="pane-head"><span id="srcLabel">English</span><span class="count" id="charCount">0 / 1000</span></div>
+            <textarea id="srcText" rows="4" maxlength="1000" placeholder="Type or paste text here"></textarea>
+            <div class="chips" id="exampleChips"></div>
+          </div>
+          <div class="pane out">
+            <div class="pane-head"><span id="tgtLabel">Assamese</span><span class="count" id="timing"></span></div>
+            <div class="output" id="outText" aria-live="polite"></div>
+            <div class="pane-actions">
+              <button class="link-btn" id="copyBtn" disabled>Copy</button>
+              <button class="link-btn" id="reuseBtn" disabled>Use as input (swap)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tr-foot">
+          <button class="btn btn-primary" id="translateBtn">Translate</button>
+          <p class="quality" id="qualityHint"></p>
+        </div>
+        <p class="error" id="errorMsg" hidden></p>
+      </div>
+
+      <div class="card local-howto" id="localHowto" hidden>
+        <h3>This page is the showcase version</h3>
+        <p>The live translator needs the model, which runs on your own computer. It is part of the local app (the zip version of this website). Unzip it and run:</p>
+        <div class="code-grid">
+          <div><span>Windows</span><code>run.bat</code></div>
+          <div><span>macOS / Linux</span><code>bash run.sh</code></div>
+        </div>
+        <p class="muted">The first launch installs the requirements and downloads the model from Hugging Face. Later launches start in seconds.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <strong>Experiment 10 · Low-Resource Neural Machine Translation</strong>
+      <p>Data: WMT26 Indic MT shared task (2026). Base model: NLLB-200 distilled 600M (CC-BY-NC-4.0).</p>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/Yash-2704/NLP-Exp-10-Low-Resource-Neural-Machine-Translation" target="_blank" rel="noopener">GitHub repository</a>
+      <a href="https://huggingface.co/AI-Coder-27/nlp-exp10-m3-nllb600m-11indic" target="_blank" rel="noopener">Main model (M3)</a>
+      <a href="https://www2.statmt.org/wmt26/indic-mt-task.html" target="_blank" rel="noopener">WMT26 Indic MT task</a>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/charts.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
